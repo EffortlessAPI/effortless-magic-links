@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { pgAvailable } from './helpers.mjs';
 import { stage, dev } from './db.mjs';
 import { loadConfigFrom } from './config-helper.mjs';
-import { generatedApi, projectServer, stubMagicLink } from './harness.mjs';
+import { generatedApi, projectServer, stubMagicLink, PUZZLE, PUZZLE_ANSWER } from './harness.mjs';
 import { isAdminRoute } from '../server/index.js';
 import * as S from './schemas.mjs';
 
@@ -79,6 +79,29 @@ test('a published stage: email, code, session; strangers get no code and no clue
     assert.equal(r.body.simulated, false); assert.equal(r.body.user.key, 'bob');
     assert.equal((await srv.call('GET', '/api/tables/AppUsers')).body.rows.length, 1);
     assert.equal((await srv.call('GET', '/api/tables/Orders')).body.rows.length, 3);
+  } finally { await srv.close(); await api.close(); magic.close(); await db.drop(); }
+});
+
+test('a tenant that requires the sign-in puzzle: the page gets it here and the code needs its answer', opts, async () => {
+  const cfg = loadConfigFrom({});
+  const db = await stage('srv_captcha', S.appUsers.sql, cfg);
+  const api = await generatedApi(db.url);
+  const magic = await stubMagicLink('tenant-1', { requireCaptcha: true });
+  const env = { STAGE: 'beta', MAGICLINK_TENANT_ID: 'tenant-1' };
+  const srv = await projectServer({ dbUrl: db.url, apiUrl: api.url, env, magic });
+  try {
+    const c = await srv.call('GET', '/api/auth/challenge');
+    assert.equal(c.status, 200); assert.equal(c.body.challenge, PUZZLE.challenge);
+
+    let r = await srv.call('POST', '/api/auth/request-code', { email: 'bob@example.com' });
+    assert.deepEqual([r.status, r.body.error], [400, 'captcha_failed'], 'a script that skips the puzzle gets no code');
+    assert.deepEqual(magic.sent, []);
+    r = await srv.call('POST', '/api/auth/request-code', { email: 'stranger@example.com' });
+    assert.deepEqual(r.body, { ok: true }, 'a stranger is still told nothing, puzzle or not');
+
+    r = await srv.call('POST', '/api/auth/request-code', { email: 'bob@example.com', captcha_token: PUZZLE_ANSWER });
+    assert.deepEqual(r.body, { ok: true });
+    assert.deepEqual(magic.sent, ['bob@example.com']);
   } finally { await srv.close(); await api.close(); magic.close(); await db.drop(); }
 });
 

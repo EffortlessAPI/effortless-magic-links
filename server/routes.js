@@ -54,13 +54,27 @@ export async function handleAuth(ctx, req, res, p, json) {
       return json(res, 200, { ok: true });
 
     // ---------------------------------------------------------------- published stages
+    // The proof-of-work puzzle for the next code (magic-links' own, passed through): the page solves it
+    // and sends the answer as captcha_token. A script posting straight to request-code never does
+    // (2026-11-28: scripted sends through Tor mailed codes to strangers through another app's sign-in).
+    case 'GET /challenge': {
+      if (mode !== 'live') return json(res, 404, { error: 'not_found' });
+      try { return json(res, 200, await tenant.challenge()); } catch { return json(res, 502, { error: 'magiclink_unavailable' }); }
+    }
+
     case 'POST /request-code': {
       if (mode !== 'live') return json(res, 404, { error: 'not_found', hint: 'Dev signs in by picking a user: POST /api/auth/simulated/sign-in' });
       // Never mail a code to a stranger, and never say whether an address is approved.
       if (isEmail(body.email)) {
         const email = body.email.trim().toLowerCase();
         const ok = (await pool.query('SELECT auth.email_is_approved($1) AS ok', [email])).rows[0].ok;
-        if (ok) await tenant.sendCode(email);
+        if (ok) {
+          try { await tenant.sendCode(email, body.captcha_token); } catch (e) {
+            // The puzzle is the only refusal said out loud: it is the page's, not the address's.
+            if (e.data?.error === 'captcha_failed') return json(res, 400, { error: 'captcha_failed', message: 'Please try again: the sign-in check did not finish.' });
+            throw e;
+          }
+        }
       }
       return json(res, 200, { ok: true });
     }
@@ -121,7 +135,7 @@ export async function handleAuth(ctx, req, res, p, json) {
 
     case 'POST /setup/test-code': {
       if (adminOnly()) return undefined;
-      await tenant.sendCode(claims.email);
+      await tenant.sendCode(claims.email, body.captcha_token);
       return json(res, 200, { ok: true, sentTo: claims.email });
     }
 

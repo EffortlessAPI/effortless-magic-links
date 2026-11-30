@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.1.0 (2026-11-30)
+
+The sign-in puzzle. On 2026-11-28 scripted sends through Tor (one POST each, no page loaded) mailed
+sign-in codes to strangers through another app's public sign-in: a send its server relays reaches
+magic-links from the server's IP, so no per-IP limit sees the bot behind it. This seed already never
+mails an address the project has not approved; now a script cannot make it mail approved people either.
+
+- **`GET /api/auth/challenge`** (published stages): magic-links' proof-of-work puzzle, passed through.
+- **`POST /api/auth/request-code` and `/api/magic-links/setup/test-code` take `captcha_token`**, the
+  page's solved puzzle, and pass it to magic-links. A tenant with `requires_captcha` (every tenant made
+  since 2026-11-30) refuses a send without it: `400 captcha_failed`, the one refusal said out loud (a
+  stranger's address still gets `{ ok: true }` and nothing else).
+- **`<ml-gate>` and `<ml-setup>` solve it** (Web Crypto, well under a second) before asking for a code.
+- Works with an older tenant too: one without `requires_captcha` ignores the answer.
+
 ## 2.0.0 (2026-11-11)
 
 A rebuild around one chain: the email is proven by magic links, the person is found in the

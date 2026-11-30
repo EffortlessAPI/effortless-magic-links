@@ -13,9 +13,15 @@ import { snake } from '../server/names.js';
 import { newKeyPair, sign, nowS } from './helpers.mjs';
 import { writeConfigDir } from './config-helper.mjs';
 
+// A tenant's sign-in puzzle (find 7 in 0..20) and its answer, as magic-links hands them out and checks them.
+export const PUZZLE = { algorithm: 'SHA-256', salt: 'p?expires=9999999999', maxnumber: 20, signature: 'sig',
+  challenge: crypto.createHash('sha256').update('p?expires=9999999999' + 7).digest('hex') };
+export const PUZZLE_ANSWER = Buffer.from(JSON.stringify({ salt: PUZZLE.salt, number: 7, challenge: PUZZLE.challenge, signature: 'sig' })).toString('base64');
+
 export const listen = (server) => new Promise((r) => server.listen(0, '127.0.0.1', () => r(server.address().port)));
 
-export async function stubMagicLink(tenantId = 'tenant-1') {
+// requireCaptcha: the tenant's requires_captcha (every tenant made since 2026-11-30): a send needs the solved puzzle.
+export async function stubMagicLink(tenantId = 'tenant-1', { requireCaptcha = false } = {}) {
   const keys = newKeyPair(); const other = newKeyPair(); const sent = []; const usedLinks = new Set(); const selfSent = []; const created = []; const patched = [];
   let issueFor = null; // force the next verify to prove another address / tenant
   const server = http.createServer(async (req, res) => {
@@ -23,7 +29,11 @@ export async function stubMagicLink(tenantId = 'tenant-1') {
     const body = b ? JSON.parse(b) : {};
     const out = (code, o) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
     if (req.method === 'GET' && req.url === `/api/tenants/${tenantId}`) return out(200, { tenant_id: tenantId, public_key_pem: keys.publicPem, display_name: 'Kitchen', from_email: 'hi@kitchen.test' });
-    if (req.url === `/api/tenants/${tenantId}/send-code`) { sent.push(body.email); return out(200, { ok: true }); }
+    if (req.method === 'GET' && req.url === `/api/tenants/${tenantId}/challenge`) return out(200, PUZZLE);
+    if (req.url === `/api/tenants/${tenantId}/send-code`) {
+      if (requireCaptcha && body.captcha_token !== PUZZLE_ANSWER) return out(400, { ok: false, error: 'captcha_failed' });
+      sent.push(body.email); return out(200, { ok: true });
+    }
     if (req.url === `/api/tenants/${tenantId}/verify-link`) {
       if (body.token !== 'good-link' || usedLinks.has(body.email)) return out(401, { ok: false, error: 'invalid_or_expired_token' });
       usedLinks.add(body.email);

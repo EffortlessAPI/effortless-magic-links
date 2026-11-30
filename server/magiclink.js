@@ -73,7 +73,10 @@ export function tenantClient(cfg, fetchImpl = globalThis.fetch) {
     configured: () => !!cfg.tenantId,
     info: () => call('GET', `/api/tenants/${id()}`),
     publicKey,
-    sendCode: (email) => call('POST', `/api/tenants/${id()}/send-code`, { email }),
+    // A tenant with requires_captcha (every tenant made since 2026-11-30) refuses a send without the
+    // page's solved puzzle (captcha_token); a tenant without it ignores the field.
+    sendCode: (email, captchaToken) => call('POST', `/api/tenants/${id()}/send-code`, { email, ...(captchaToken ? { captcha_token: String(captchaToken) } : {}) }),
+    challenge: () => call('GET', `/api/tenants/${id()}/challenge`),
     verifyCode: (email, code) => call('POST', `/api/tenants/${id()}/verify-code`, { email, code }),
     // The Sign in button in the code email (the tenant's login_url, ?ml=<token>&email=<address>).
     verifyLink: (email, token) => call('POST', `/api/tenants/${id()}/verify-link`, { email, token }),

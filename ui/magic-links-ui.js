@@ -18,6 +18,20 @@ const call = async (method, path, body) => {
   if (!r.ok) throw Object.assign(new Error(data.message || data.error || `${r.status}`), { status: r.status, data });
   return data;
 };
+// The proof-of-work puzzle a code needs (GET /api/auth/challenge): find n with
+// sha256(salt + n) === challenge, well under a second here, and send base64(JSON {salt, number,
+// challenge, signature}) as captcha_token. null when the puzzle cannot be had (Dev, an old tenant).
+const captcha = async () => {
+  let c; try { c = await call('GET', '/challenge'); } catch { return null; }
+  const enc = new TextEncoder();
+  const hex = (b) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
+  for (let n = 0; n <= c.maxnumber; n++) {
+    if (hex(await crypto.subtle.digest('SHA-256', enc.encode(c.salt + n))) === c.challenge) {
+      return btoa(JSON.stringify({ salt: c.salt, number: n, challenge: c.challenge, signature: c.signature }));
+    }
+  }
+  return null;
+};
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const BASE_CSS = `
@@ -129,7 +143,7 @@ class MlGate extends HTMLElement {
       b.onclick = () => this.act(async () => { await call('POST', '/simulated/sign-in', { email: s.users[Number(b.dataset.i)].email }); window.location.reload(); });
     });
     const f = $('f');
-    if (f && s.step === 'email') f.onsubmit = (e) => { e.preventDefault(); const email = $('email').value.trim(); this.act(async () => { await call('POST', '/request-code', { email }); this.set({ step: 'code', email }); }); };
+    if (f && s.step === 'email') f.onsubmit = (e) => { e.preventDefault(); const email = $('email').value.trim(); this.act(async () => { await call('POST', '/request-code', { email, captcha_token: await captcha() }); this.set({ step: 'code', email }); }); };
     if (f && s.step === 'code') f.onsubmit = (e) => { e.preventDefault(); const code = $('code').value.trim(); this.act(async () => { await call('POST', '/verify-code', { email: s.email, code }); window.location.reload(); }); };
   }
 }
@@ -260,7 +274,7 @@ class MlSetup extends HTMLElement {
       const body = { display_name: $('tname').value.trim() || undefined, from_email: $('tfrom').value.trim() || undefined, login_url: $('tlogin').value.trim() || undefined };
       this.act(async () => { await call(r.tenant ? 'PATCH' : 'POST', '/setup/tenant', body); await this.load(); }, r.tenant ? 'Saved.' : 'Tenant created and written to magic-links.config.json: commit it.');
     };
-    if ($('send')) $('send').onclick = () => this.act(async () => { const o = await call('POST', '/setup/test-code'); this.state.sentTo = o.sentTo; }, `Code sent to ${r.you.email}.`);
+    if ($('send')) $('send').onclick = () => this.act(async () => { const o = await call('POST', '/setup/test-code', { captcha_token: await captcha() }); this.state.sentTo = o.sentTo; }, `Code sent to ${r.you.email}.`);
     if ($('verify')) $('verify').onclick = () => this.act(async () => { await call('POST', '/setup/test-verify', { code: $('tcode').value.trim() }); }, 'The tenant works: code accepted.');
   }
 }
