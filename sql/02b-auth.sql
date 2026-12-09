@@ -244,10 +244,12 @@ LANGUAGE sql STABLE AS $f$ SELECT nullif(app.session() ->> 'email', '') $f$;
 CREATE OR REPLACE FUNCTION app.claim(p_name text) RETURNS text
 LANGUAGE sql STABLE AS $f$ SELECT app.session() ->> p_name $f$;
 
-CREATE OR REPLACE FUNCTION app.has_role(p_role text) RETURNS boolean
+-- The parameter keeps bases' name (required_role): bases' core defines app.has_role too, and CREATE OR REPLACE
+-- cannot rename a parameter, so on a published stage a different name stops the release.
+CREATE OR REPLACE FUNCTION app.has_role(required_role text) RETURNS boolean
 LANGUAGE sql STABLE AS $f$
   SELECT EXISTS (SELECT 1 FROM jsonb_array_elements_text(coalesce(app.session() -> 'roles', '[]'::jsonb)) r
-                  WHERE lower(r) = lower(p_role))
+                  WHERE lower(r) = lower(required_role))
 $f$;
 
 CREATE OR REPLACE FUNCTION app.is_admin() RETURNS boolean

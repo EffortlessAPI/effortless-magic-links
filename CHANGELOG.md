@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.1 (2026-12-09)
+
+Publishes to a Beta or Production stage on bases. bases puts its own JWT helpers in `auth` and `app`, among
+them `app.has_role(required_role text)`; the seed named the parameter `p_role`, and `CREATE OR REPLACE` cannot
+rename a parameter, so a stage's first release stopped there (once bases let the owner into those schemas, 2026-12-09).
+
+- `app.has_role` takes `required_role`, the name bases uses. Same behaviour.
+
 ## 2.1.0 (2026-11-30)
 
 The sign-in puzzle. On 2026-11-28 scripted sends through Tor (one POST each, no page loaded) mailed
