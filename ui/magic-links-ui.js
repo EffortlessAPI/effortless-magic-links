@@ -160,10 +160,11 @@ class MlGate extends HTMLElement {
         <button class="primary" ${s.busy ? 'disabled' : ''}>${s.busy ? 'Signing in…' : 'Sign in'}</button></form>
         <p><button id="back">Use another address</button></p>${err}`;
     }
+    // The wrap fills the screen; a page that shows the card inside its own layout (2.4.0) styles `ml-gate::part(wrap)`.
     // The page's own line under the form (2.3.0): `<ml-gate><p slot="foot">New here? <a href="…">Register</a></p></ml-gate>`.
     // Only while someone signs in (email and code): signed in, the gate shows its children, never this.
     const foot = s.step === 'email' || s.step === 'code' ? '<div class="foot"><slot name="foot"></slot></div>' : '';
-    this.shadowRoot.innerHTML = `${css}<div class="wrap"><div class="card" part="card">${body}${foot}</div></div>`;
+    this.shadowRoot.innerHTML = `${css}<div class="wrap" part="wrap"><div class="card" part="card">${body}${foot}</div></div>`;
     const $ = (id) => this.shadowRoot.getElementById(id);
     if ($('retry')) $('retry').onclick = () => this.load();
     if ($('back')) $('back').onclick = () => this.set({ step: 'email', error: null });

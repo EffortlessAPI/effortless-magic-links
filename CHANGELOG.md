@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.4.0 (2026-12-10)
+
+The sign-in card inside a page of the app's own, such as a welcome page with the sign-in beside a list.
+
+- The screen's outer box is `part="wrap"`: `ml-gate::part(wrap) { min-height: 0; padding: 0; background: none; }` lets
+  the card sit in the page's layout instead of filling the screen. Without it the screen is as before.
+- Nothing for a project to do beyond taking the new files (UPGRADE.md step 1).
+
 ## 2.3.0 (2026-12-09)
 
 A line of the page's own under the sign-in form. The screen only mails a code to people the project has approved,

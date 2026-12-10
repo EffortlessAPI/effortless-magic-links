@@ -87,7 +87,8 @@ In `app/index.html`, load the UI and wrap the root:
 ```
 
 A line of the page's own under the sign-in form (a way in for someone new, a help address) goes in the gate
-as `<p slot="foot">…</p>`: it shows while someone signs in, never once they are in.
+as `<p slot="foot">…</p>`: it shows while someone signs in, never once they are in. To show the card inside a page of the app's own (a
+welcome page beside a list) rather than filling the screen: `ml-gate::part(wrap) { min-height: 0; padding: 0; background: none; }`.
 
 The app's own calls need no change: they are same-origin, so the session cookie goes with them.
 The persona picker becomes who is signed in: read `window.mlSession` (or listen for the

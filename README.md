@@ -45,7 +45,7 @@ to prove who someone is (Google, SSO, a passkey) is another seed with a differen
   read, and the policies (signed-in people only, everywhere; your own row of the people, admins all).
 - `ui/`: `<ml-gate>` (wraps the app: pick-your-user in Dev, email and code on a stage, the code in six
   boxes that sign in on the sixth digit, in the tenant's colours unless the page sets `--ml-accent`, a corner
-  badge once in, and a line of the page's own under the form: `slot="foot"`) and `<ml-setup>` (the admin screen at `/api/magic-links/setup`: ready-to-publish checks
+  badge once in, and a line of the page's own under the form: `slot="foot"`; `::part(wrap)` puts the card inside a page of its own) and `<ml-setup>` (the admin screen at `/api/magic-links/setup`: ready-to-publish checks
   with fixes, the people, the email tenant, the mapping). Plain custom elements.
 - `scripts/`: `candidates.mjs` (which tables could hold the people), `install.mjs` (the rulebook
   change, dry run first), `doctor.mjs` (is it wired), `check-seed.mjs` (for the seed's author).
