@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.3.0 (2026-12-09)
+
+A line of the page's own under the sign-in form. The screen only mails a code to people the project has approved,
+so someone new who types their address gets nothing and is stuck; the page can now point them somewhere.
+
+- `<ml-gate>` shows a child with `slot="foot"` under the email form and the code form, in the card, and nowhere
+  once someone is signed in. Example: `<ml-gate><p slot="foot">New here? <a href="#/register">Register</a></p>…</ml-gate>`.
+- Nothing for a project to do beyond taking the new files (UPGRADE.md step 1); without a `foot` child the screen is as before.
+
 ## 2.2.0 (2026-12-09)
 
 The sign-in screen looks like the app's sign-in email and asks for the code the way phones expect.

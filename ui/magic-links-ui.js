@@ -104,6 +104,8 @@ class MlGate extends HTMLElement {
       .wrap { min-height: 100vh; display: grid; place-items: center; background: var(--bg); padding: 24px; }
       .card { width: min(440px, 100%); border: 1px solid var(--ln); border-radius: 14px; padding: 24px; background: var(--bg); }
       .card form { display: grid; gap: 10px; margin-top: 14px; }
+      .foot { margin-top: 18px; color: var(--mu); font-size: 14px; }
+      .foot ::slotted(*) { margin: 0; }
       .boxes { display: flex; gap: 8px; justify-content: center; margin: 2px 0 4px; }
       .boxes .cb { flex: 1 1 0; min-width: 0; max-width: 52px; height: 58px; padding: 0; text-align: center; font-size: 26px; font-weight: 700;
                    border-width: 1.5px; caret-color: var(--a); }
@@ -158,7 +160,10 @@ class MlGate extends HTMLElement {
         <button class="primary" ${s.busy ? 'disabled' : ''}>${s.busy ? 'Signing in…' : 'Sign in'}</button></form>
         <p><button id="back">Use another address</button></p>${err}`;
     }
-    this.shadowRoot.innerHTML = `${css}<div class="wrap"><div class="card" part="card">${body}</div></div>`;
+    // The page's own line under the form (2.3.0): `<ml-gate><p slot="foot">New here? <a href="…">Register</a></p></ml-gate>`.
+    // Only while someone signs in (email and code): signed in, the gate shows its children, never this.
+    const foot = s.step === 'email' || s.step === 'code' ? '<div class="foot"><slot name="foot"></slot></div>' : '';
+    this.shadowRoot.innerHTML = `${css}<div class="wrap"><div class="card" part="card">${body}${foot}</div></div>`;
     const $ = (id) => this.shadowRoot.getElementById(id);
     if ($('retry')) $('retry').onclick = () => this.load();
     if ($('back')) $('back').onclick = () => this.set({ step: 'email', error: null });

@@ -86,6 +86,9 @@ In `app/index.html`, load the UI and wrap the root:
 <ml-gate><div id="root"></div></ml-gate>
 ```
 
+A line of the page's own under the sign-in form (a way in for someone new, a help address) goes in the gate
+as `<p slot="foot">…</p>`: it shows while someone signs in, never once they are in.
+
 The app's own calls need no change: they are same-origin, so the session cookie goes with them.
 The persona picker becomes who is signed in: read `window.mlSession` (or listen for the
 `ml-session` event on `document`) and show each persona's routes to the people whose `roles`
