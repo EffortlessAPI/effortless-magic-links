@@ -6,7 +6,9 @@
 //
 // The gate fires `ml-session` on document with the session ({ signedIn, user, admin, mode, ... })
 // and keeps it on window.mlSession, so the app can show who is signed in and what their roles allow.
-// Colours: --ml-accent, --ml-bg, --ml-fg, --ml-muted, --ml-line on any ancestor.
+// Colours: --ml-accent, --ml-bg, --ml-fg, --ml-muted, --ml-line on any ancestor. Without --ml-accent the screen takes
+// the colours set on the project's magic-link tenant (its brand colour, and its gradient on the main button), the same
+// ones as the code email; without those, its own red.
 const API = '/api/auth';
 const call = async (method, path, body) => {
   // '/session' is under /api/auth; a full '/api/...' path (the generated API's tables) is used as it is.
@@ -32,15 +34,16 @@ const captcha = async () => {
   }
   return null;
 };
+const CODE_LENGTH = 6; // the six-digit code magic-links emails
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const BASE_CSS = `
-:host { --a: var(--ml-accent, #c8102e); --bg: var(--ml-bg, #fff); --fg: var(--ml-fg, #1d1d1f); --mu: var(--ml-muted, #6b6b70); --ln: var(--ml-line, #e3e3e6);
+:host { --a: var(--ml-accent, var(--ml-brand, #c8102e)); --abg: var(--ml-accent, var(--ml-brand-bg, var(--a))); --bg: var(--ml-bg, #fff); --fg: var(--ml-fg, #1d1d1f); --mu: var(--ml-muted, #6b6b70); --ln: var(--ml-line, #e3e3e6);
   font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); }
 @media (prefers-color-scheme: dark) { :host { --bg: var(--ml-bg, #17171a); --fg: var(--ml-fg, #f2f2f4); --mu: var(--ml-muted, #a0a0a8); --ln: var(--ml-line, #2e2e33); } }
 * { box-sizing: border-box; }
 button { font: inherit; border-radius: 8px; border: 1px solid var(--ln); background: var(--bg); color: var(--fg); padding: 8px 14px; cursor: pointer; }
-button.primary { background: var(--a); border-color: var(--a); color: #fff; font-weight: 600; }
+button.primary { background: var(--abg); border-color: var(--a); color: #fff; font-weight: 600; }
 button:disabled { opacity: .55; cursor: default; }
 input, select { font: inherit; width: 100%; padding: 9px 11px; border: 1px solid var(--ln); border-radius: 8px; background: var(--bg); color: var(--fg); }
 .muted { color: var(--mu); } .err { color: #c0392b; } .ok { color: #1e8e3e; }
@@ -51,6 +54,12 @@ h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 16px; margin: 0 0 8px; 
 class MlGate extends HTMLElement {
   constructor() { super(); this.attachShadow({ mode: 'open' }); this.state = { step: 'loading' }; }
   connectedCallback() { this.load(); }
+  /** The tenant's colours (GET /api/auth/session `brand`), under the page's own --ml-accent should it set one. */
+  brand(b) {
+    if (!b?.color) return;
+    this.style.setProperty('--ml-brand', b.color);
+    this.style.setProperty('--ml-brand-bg', b.gradientTo ? `linear-gradient(135deg, ${b.color}, ${b.gradientTo})` : b.color);
+  }
   async load() {
     // Arrived from the Sign in button in the code email (?ml=<token>&email=<address>): swap it here,
     // in script, so a mail scanner that fetches the link signs nobody in. Even for someone already
@@ -65,11 +74,13 @@ class MlGate extends HTMLElement {
       catch {
         // Used already (a second click) or expired: the session decides, else the code in the same email.
         const s = await call('GET', '/session').catch(() => null);
+        this.brand(s?.brand);
         if (!s?.signedIn) return this.set({ step: 'code', email: linkEmail, session: s, error: 'That link has expired or was used. Type the code from the same email.' });
       }
     }
     try {
       const s = await call('GET', '/session');
+      this.brand(s.brand);
       window.mlSession = s;
       document.dispatchEvent(new CustomEvent('ml-session', { detail: s }));
       if (s.signedIn) return this.set({ step: 'in', session: s });
@@ -93,6 +104,13 @@ class MlGate extends HTMLElement {
       .wrap { min-height: 100vh; display: grid; place-items: center; background: var(--bg); padding: 24px; }
       .card { width: min(440px, 100%); border: 1px solid var(--ln); border-radius: 14px; padding: 24px; background: var(--bg); }
       .card form { display: grid; gap: 10px; margin-top: 14px; }
+      .boxes { display: flex; gap: 8px; justify-content: center; margin: 2px 0 4px; }
+      .boxes .cb { flex: 1 1 0; min-width: 0; max-width: 52px; height: 58px; padding: 0; text-align: center; font-size: 26px; font-weight: 700;
+                   border-width: 1.5px; caret-color: var(--a); }
+      .boxes .cb.filled { border-color: var(--a); }
+      .boxes .cb:focus { outline: 2px solid color-mix(in srgb, var(--a) 35%, transparent); outline-offset: 1px; border-color: var(--a); }
+      .boxes .cb:nth-child(3) { margin-right: 8px; }
+      @media (max-width: 420px) { .boxes { gap: 5px; } .boxes .cb { height: 50px; font-size: 22px; } .boxes .cb:nth-child(3) { margin-right: 5px; } }
       .people { display: grid; gap: 6px; margin-top: 14px; max-height: 60vh; overflow: auto; }
       .person { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; text-align: left; padding: 10px 12px; }
       .person b { font-weight: 600; } .person small { color: var(--mu); }
@@ -130,9 +148,14 @@ class MlGate extends HTMLElement {
         <button class="primary" ${s.busy ? 'disabled' : ''}>Email me a code</button></form>${err}`;
     }
     if (s.step === 'code') {
+      // Six boxes, one digit each; the sixth signs in by itself (2.2.0, the owner: "always show six boxes" and "verify the
+      // code as soon as somebody enters it, without hitting the button"). The button stays for a code typed and then fixed.
+      const digits = s.busy ? String(s.code || '') : '';
       body = `<h1>Check your email</h1><p class="muted">If you have an account, we sent a code to <b>${esc(s.email)}</b>. It lasts five minutes.</p>
-        <form id="f"><input id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" placeholder="123456" required>
-        <button class="primary" ${s.busy ? 'disabled' : ''}>Sign in</button></form>
+        <form id="f"><div class="boxes" role="group" aria-label="Sign-in code">${Array.from({ length: CODE_LENGTH }, (_, i) =>
+          `<input class="cb${digits[i] ? ' filled' : ''}" inputmode="numeric" pattern="[0-9]" maxlength="${CODE_LENGTH}" autocomplete="${i === 0 ? 'one-time-code' : 'off'}"
+            aria-label="Digit ${i + 1} of ${CODE_LENGTH}" value="${esc(digits[i] || '')}" ${s.busy ? 'disabled' : ''} required>`).join('')}</div>
+        <button class="primary" ${s.busy ? 'disabled' : ''}>${s.busy ? 'Signing in…' : 'Sign in'}</button></form>
         <p><button id="back">Use another address</button></p>${err}`;
     }
     this.shadowRoot.innerHTML = `${css}<div class="wrap"><div class="card" part="card">${body}</div></div>`;
@@ -144,7 +167,36 @@ class MlGate extends HTMLElement {
     });
     const f = $('f');
     if (f && s.step === 'email') f.onsubmit = (e) => { e.preventDefault(); const email = $('email').value.trim(); this.act(async () => { await call('POST', '/request-code', { email, captcha_token: await captcha() }); this.set({ step: 'code', email }); }); };
-    if (f && s.step === 'code') f.onsubmit = (e) => { e.preventDefault(); const code = $('code').value.trim(); this.act(async () => { await call('POST', '/verify-code', { email: s.email, code }); window.location.reload(); }); };
+    if (f && s.step === 'code') {
+      const boxes = [...this.shadowRoot.querySelectorAll('.cb')];
+      const code = () => boxes.map((b) => b.value).join('');
+      const go = (i) => { const b = boxes[Math.max(0, Math.min(CODE_LENGTH - 1, i))]; b.focus(); b.select(); };
+      // Digits go in from box i on: one typed, or a whole code pasted or offered by the phone. The last one signs in.
+      const fill = (i, digits) => {
+        for (let k = 0; k < digits.length && i + k < CODE_LENGTH; k += 1) { boxes[i + k].value = digits[k]; boxes[i + k].classList.add('filled'); }
+        if (code().length === CODE_LENGTH) f.requestSubmit(); else go(i + digits.length);
+      };
+      boxes.forEach((b, i) => {
+        b.onfocus = () => b.select();
+        b.oninput = () => { const d = b.value.replace(/[^0-9]/g, ''); b.value = ''; b.classList.remove('filled'); if (d) fill(d.length >= CODE_LENGTH ? 0 : i, d.slice(-CODE_LENGTH)); };
+        b.onkeydown = (e) => {
+          if (e.key === 'Backspace') {
+            e.preventDefault();
+            const at = b.value ? i : i - 1;
+            if (at >= 0) { boxes[at].value = ''; boxes[at].classList.remove('filled'); go(at); }
+          } else if (e.key === 'ArrowLeft') { e.preventDefault(); go(i - 1); } else if (e.key === 'ArrowRight') { e.preventDefault(); go(i + 1); }
+        };
+        b.onpaste = (e) => { e.preventDefault(); const d = (e.clipboardData?.getData('text') || '').replace(/[^0-9]/g, ''); if (d) fill(d.length >= CODE_LENGTH ? 0 : i, d.slice(0, CODE_LENGTH)); };
+      });
+      if (!s.busy) go(0);
+      f.onsubmit = (e) => {
+        e.preventDefault();
+        const typed = code();
+        if (typed.length < CODE_LENGTH) { go(typed.length); return; }
+        this.state.code = typed;
+        this.act(async () => { await call('POST', '/verify-code', { email: s.email, code: typed }); window.location.reload(); });
+      };
+    }
   }
 }
 

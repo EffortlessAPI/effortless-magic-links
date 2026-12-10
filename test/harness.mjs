@@ -21,14 +21,14 @@ export const PUZZLE_ANSWER = Buffer.from(JSON.stringify({ salt: PUZZLE.salt, num
 export const listen = (server) => new Promise((r) => server.listen(0, '127.0.0.1', () => r(server.address().port)));
 
 // requireCaptcha: the tenant's requires_captcha (every tenant made since 2026-11-30): a send needs the solved puzzle.
-export async function stubMagicLink(tenantId = 'tenant-1', { requireCaptcha = false } = {}) {
+export async function stubMagicLink(tenantId = 'tenant-1', { requireCaptcha = false, brand = {} } = {}) {
   const keys = newKeyPair(); const other = newKeyPair(); const sent = []; const usedLinks = new Set(); const selfSent = []; const created = []; const patched = [];
   let issueFor = null; // force the next verify to prove another address / tenant
   const server = http.createServer(async (req, res) => {
     let b = ''; for await (const c of req) b += c;
     const body = b ? JSON.parse(b) : {};
     const out = (code, o) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
-    if (req.method === 'GET' && req.url === `/api/tenants/${tenantId}`) return out(200, { tenant_id: tenantId, public_key_pem: keys.publicPem, display_name: 'Kitchen', from_email: 'hi@kitchen.test' });
+    if (req.method === 'GET' && req.url === `/api/tenants/${tenantId}`) return out(200, { tenant_id: tenantId, public_key_pem: keys.publicPem, display_name: 'Kitchen', from_email: 'hi@kitchen.test', ...brand });
     if (req.method === 'GET' && req.url === `/api/tenants/${tenantId}/challenge`) return out(200, PUZZLE);
     if (req.url === `/api/tenants/${tenantId}/send-code`) {
       if (requireCaptcha && body.captcha_token !== PUZZLE_ANSWER) return out(400, { ok: false, error: 'captcha_failed' });

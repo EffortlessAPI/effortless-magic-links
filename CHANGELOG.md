@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.2.0 (2026-12-09)
+
+The sign-in screen looks like the app's sign-in email and asks for the code the way phones expect.
+
+- **The tenant's colours.** `GET /api/auth/session` carries `brand: { name, color, gradientTo }` on a published
+  stage: the name and colours set on the project's magic-link tenant (the ones its code email uses), read at most
+  every 10 minutes; `null` in Dev or when the tenant does not answer. `<ml-gate>` takes them: the accent is the
+  tenant's colour and the main button its gradient. A page that sets `--ml-accent` keeps its own; a tenant with
+  no colours keeps the screen's own red. A value that is not a hex colour is no colour.
+- **Six boxes for the code**, one digit each: typing moves on, Backspace goes back, a pasted code or the phone's
+  offer from Mail fills them all.
+- **The sixth digit signs in**, no button press. The button stays for a code typed and then corrected.
+- Nothing for a project to do beyond taking the new files: no setting, no SQL changed (UPGRADE.md step 1 alone).
+
 ## 2.1.1 (2026-12-09)
 
 Publishes to a Beta or Production stage on bases. bases puts its own JWT helpers in `auth` and `app`, among

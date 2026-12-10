@@ -9,6 +9,30 @@ let selfAuth = null; // { token, email, until }
 const selfToken = () => (selfAuth && selfAuth.until > Date.now() ? selfAuth.token : null);
 const BRANDING = ['display_name', 'brand_color', 'gradient_to', 'from_email', 'reply_to', 'login_url', 'jwt_expires_in_seconds'];
 
+// The tenant's own look (its name and the colours set on it), for the sign-in screen: the email and the page are then
+// the same colour without each app setting it again. Asked at most every 10 minutes; a tenant that does not answer
+// gives none (the screen keeps its own colours), and is asked again a minute later.
+const HEX = /^#[0-9a-f]{3}([0-9a-f]{3})?$/i;
+let brandCache = { id: null, until: 0, brand: null };
+async function brandOf(cfg, mode, tenant) {
+  if (mode !== 'live' || !tenant.configured()) return null;
+  if (brandCache.id === cfg.tenantId && brandCache.until > Date.now()) return brandCache.brand;
+  let brand = null; let ttl = 60 * 1000;
+  try {
+    const t = await tenant.info();
+    brand = {
+      name: typeof t.display_name === 'string' && t.display_name.trim() ? t.display_name.trim() : null,
+      color: HEX.test(t.brand_color || '') ? t.brand_color : null,
+      gradientTo: HEX.test(t.gradient_to || '') ? t.gradient_to : null,
+    };
+    ttl = 10 * 60 * 1000;
+  } catch { /* keep the screen's own colours */ }
+  brandCache = { id: cfg.tenantId, until: Date.now() + ttl, brand };
+  return brand;
+}
+/** For tests: forget the tenant's look. */
+export const forgetBrand = () => { brandCache = { id: null, until: 0, brand: null }; };
+
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const isEmail = (v) => typeof v === 'string' && v.length <= 254 && EMAIL.test(v.trim());
 
@@ -45,6 +69,7 @@ export async function handleAuth(ctx, req, res, p, json) {
         admin: ctx.isAdmin(claims),
         expiresAt: claims ? new Date(claims.exp * 1000).toISOString() : null,
         tenantConfigured: tenant.configured(),
+        brand: await brandOf(cfg, mode, tenant),
         setup: '/api/magic-links/setup',
       });
 

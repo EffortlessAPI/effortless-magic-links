@@ -43,8 +43,9 @@ to prove who someone is (Google, SSO, a passkey) is another seed with a differen
   `ERBCustomizations` table, so it reaches Dev on every rebuild and every published stage on every
   publish: sessions (`auth.issue_session`, `auth.read_session`, `auth.sign_in`), the helpers policies
   read, and the policies (signed-in people only, everywhere; your own row of the people, admins all).
-- `ui/`: `<ml-gate>` (wraps the app: pick-your-user in Dev, email and code on a stage, a corner badge
-  once in) and `<ml-setup>` (the admin screen at `/api/magic-links/setup`: ready-to-publish checks
+- `ui/`: `<ml-gate>` (wraps the app: pick-your-user in Dev, email and code on a stage, the code in six
+  boxes that sign in on the sixth digit, in the tenant's colours unless the page sets `--ml-accent`, a corner
+  badge once in) and `<ml-setup>` (the admin screen at `/api/magic-links/setup`: ready-to-publish checks
   with fixes, the people, the email tenant, the mapping). Plain custom elements.
 - `scripts/`: `candidates.mjs` (which tables could hold the people), `install.mjs` (the rulebook
   change, dry run first), `doctor.mjs` (is it wired), `check-seed.mjs` (for the seed's author).

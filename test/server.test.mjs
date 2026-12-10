@@ -7,6 +7,7 @@ import { stage, dev } from './db.mjs';
 import { loadConfigFrom } from './config-helper.mjs';
 import { generatedApi, projectServer, stubMagicLink, PUZZLE, PUZZLE_ANSWER } from './harness.mjs';
 import { isAdminRoute } from '../server/index.js';
+import { forgetBrand } from '../server/routes.js';
 import * as S from './schemas.mjs';
 
 const up = await pgAvailable();
@@ -80,6 +81,32 @@ test('a published stage: email, code, session; strangers get no code and no clue
     assert.equal((await srv.call('GET', '/api/tables/AppUsers')).body.rows.length, 1);
     assert.equal((await srv.call('GET', '/api/tables/Orders')).body.rows.length, 3);
   } finally { await srv.close(); await api.close(); magic.close(); await db.drop(); }
+});
+
+test('the sign-in screen gets the tenant\'s look: its name and colours on a published stage, none in Dev', opts, async () => {
+  forgetBrand();
+  const cfg = loadConfigFrom({});
+  const db = await stage('srv_brand', S.appUsers.sql, cfg);
+  const api = await generatedApi(db.url);
+  const magic = await stubMagicLink('tenant-1', { brand: { brand_color: '#085e67', gradient_to: '#0b4a51' } });
+  const srv = await projectServer({ dbUrl: db.url, apiUrl: api.url, env: { STAGE: 'beta', MAGICLINK_TENANT_ID: 'tenant-1' }, magic });
+  try {
+    assert.deepEqual((await srv.call('GET', '/api/auth/session')).body.brand, { name: 'Kitchen', color: '#085e67', gradientTo: '#0b4a51' });
+  } finally { await srv.close(); await api.close(); magic.close(); await db.drop(); forgetBrand(); }
+
+  const plain = await stage('srv_brand_plain', S.appUsers.sql, cfg);
+  const api2 = await generatedApi(plain.url);
+  // not a colour (a script in the field) is no colour: the screen keeps its own
+  const magic2 = await stubMagicLink('tenant-1', { brand: { brand_color: 'red;}</style><script>', gradient_to: null } });
+  const srv2 = await projectServer({ dbUrl: plain.url, apiUrl: api2.url, env: { STAGE: 'beta', MAGICLINK_TENANT_ID: 'tenant-1' }, magic: magic2 });
+  try {
+    assert.deepEqual((await srv2.call('GET', '/api/auth/session')).body.brand, { name: 'Kitchen', color: null, gradientTo: null });
+  } finally { await srv2.close(); await api2.close(); magic2.close(); await plain.drop(); forgetBrand(); }
+
+  const d = await dev('srv_brand_dev', S.appUsers.sql, cfg);
+  const api3 = await generatedApi(d.url);
+  const srv3 = await projectServer({ dbUrl: d.url, apiUrl: api3.url });
+  try { assert.equal((await srv3.call('GET', '/api/auth/session')).body.brand, null); } finally { await srv3.close(); await api3.close(); await d.drop(); }
 });
 
 test('a tenant that requires the sign-in puzzle: the page gets it here and the code needs its answer', opts, async () => {
