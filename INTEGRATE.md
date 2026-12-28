@@ -90,6 +90,9 @@ A line of the page's own under the sign-in form (a way in for someone new, a hel
 as `<p slot="foot">…</p>`: it shows while someone signs in, never once they are in. To show the card inside a page of the app's own (a
 welcome page beside a list) rather than filling the screen: `ml-gate::part(wrap) { min-height: 0; padding: 0; background: none; }`.
 
+Where anybody may join (the project's server adds the person before the seed's `POST /api/auth/request-code` runs), write
+`<ml-gate anyone>`: the form then says the code confirms the address, not that only approved people get one.
+
 The app's own calls need no change: they are same-origin, so the session cookie goes with them.
 The persona picker becomes who is signed in: read `window.mlSession` (or listen for the
 `ml-session` event on `document`) and show each persona's routes to the people whose `roles`

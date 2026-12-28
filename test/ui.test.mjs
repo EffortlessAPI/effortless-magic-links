@@ -14,3 +14,12 @@ test('ui: the page\'s own line (slot "foot") is in the card while someone signs 
   const signedIn = ui.slice(ui.indexOf("if (s.step === 'in')"), ui.indexOf("const err = s.error"));
   assert.doesNotMatch(signedIn, /slot name="foot"/);
 });
+
+test('ui: a page where anybody may join (<ml-gate anyone>) does not say only approved people get a code', () => {
+  assert.match(ui, /const anyone = this\.hasAttribute\('anyone'\);/);
+  const between = (a, b) => ui.slice(ui.indexOf(a), ui.indexOf(b));
+  const email = between("if (s.step === 'email') {", "if (s.step === 'code') {"), code = between("if (s.step === 'code') {", 'const foot =');
+  // The page that says nothing keeps the words it had.
+  assert.match(email, /anyone \? '[^']*confirm[^']*' : 'We email you a six-digit code\. Only people this app has approved get one\.'/);
+  assert.match(code, /anyone \? 'We sent a code to' : 'If you have an account, we sent a code to'/);
+});

@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.6.0 (2026-12-28)
+
+Words for an app where anybody may join. The sign-in screen said "Only people this app has approved get one" on every
+project, also on one whose server makes an address that asks for a code a person first; somebody new read it and left.
+
+- `<ml-gate anyone>`: the email form says the code confirms the address and gets somebody new started, and the code form
+  says "We sent a code to ...". It changes words, never who is let in: the project's own server decides that (add the
+  person before the seed's `POST /api/auth/request-code` runs). Without the attribute the screen is as before.
+- Nothing for a project to do beyond taking the new files (UPGRADE.md step 1).
+
 ## 2.5.0 (2026-12-17)
 
 Two apps on one machine no longer sign each other out.

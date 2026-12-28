@@ -135,6 +135,8 @@ class MlGate extends HTMLElement {
       return;
     }
     const err = s.error ? `<p class="err">${esc(s.error)}</p>` : '';
+    // <ml-gate anyone> (2.6.0): the project makes an address that asks for a code a person first, so nobody is waiting to be approved.
+    const anyone = this.hasAttribute('anyone');
     let body = '';
     if (s.step === 'loading') body = '<p class="muted">Checking who you are…</p>';
     if (s.step === 'error') body = `<h1>Sign-in is not ready</h1><p class="err">${esc(s.error)}</p><button id="retry">Try again</button>`;
@@ -145,7 +147,7 @@ class MlGate extends HTMLElement {
           : '<p class="err">Nobody is active in the table of people yet. Add someone (the Data tab, or ask the agent) and reload.</p>'}${err}`;
     }
     if (s.step === 'email') {
-      body = `<h1>Sign in</h1><p class="muted">We email you a six-digit code. Only people this app has approved get one.</p>
+      body = `<h1>Sign in</h1><p class="muted">${anyone ? 'We email you a six-digit code to confirm the address is yours. If you are new here, the same code gets you started.' : 'We email you a six-digit code. Only people this app has approved get one.'}</p>
         <form id="f"><input id="email" type="email" autocomplete="email" placeholder="you@example.com" required value="${esc(s.email || '')}">
         <button class="primary" ${s.busy ? 'disabled' : ''}>Email me a code</button></form>${err}`;
     }
@@ -153,7 +155,7 @@ class MlGate extends HTMLElement {
       // Six boxes, one digit each; the sixth signs in by itself (2.2.0, the owner: "always show six boxes" and "verify the
       // code as soon as somebody enters it, without hitting the button"). The button stays for a code typed and then fixed.
       const digits = s.busy ? String(s.code || '') : '';
-      body = `<h1>Check your email</h1><p class="muted">If you have an account, we sent a code to <b>${esc(s.email)}</b>. It lasts five minutes.</p>
+      body = `<h1>Check your email</h1><p class="muted">${anyone ? 'We sent a code to' : 'If you have an account, we sent a code to'} <b>${esc(s.email)}</b>. It lasts five minutes.</p>
         <form id="f"><div class="boxes" role="group" aria-label="Sign-in code">${Array.from({ length: CODE_LENGTH }, (_, i) =>
           `<input class="cb${digits[i] ? ' filled' : ''}" inputmode="numeric" pattern="[0-9]" maxlength="${CODE_LENGTH}" autocomplete="${i === 0 ? 'one-time-code' : 'off'}"
             aria-label="Digit ${i + 1} of ${CODE_LENGTH}" value="${esc(digits[i] || '')}" ${s.busy ? 'disabled' : ''} required>`).join('')}</div>
