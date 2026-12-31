@@ -9,8 +9,25 @@ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
 copies of the Software, and to permit persons to whom the Software is
 furnished to do so, subject to the following conditions:
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+The above copyright notice and this notice (including the Commons Clause below)
+shall be included in all copies or substantial portions of the Software.
+
+COMMONS CLAUSE
+
+The Software is provided to you by the Licensor under the License "AS IS"
+basis, as defined below, with the following additional restriction:
+
+For any work that uses substantial portions of this Software to generate
+revenue or commercial benefit, the operator must obtain a commercial license
+from EffortlessAPI. This restriction does not apply to:
+
+- Personal, non-commercial use
+- Educational use in academic institutions
+- Non-profit organizations using the Software for non-commercial purposes
+- Internal use within a single organization that does not involve
+  selling products or services derived from or powered by the Software
+
+For inquiries regarding commercial licensing, contact EffortlessAPI directly.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
